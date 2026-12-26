@@ -416,7 +416,7 @@ const A = {
   },
   lixeira() { vai('lixeira'); },
   async pendrive() {
-    if (!await pergunta('Copiar tudo para o pendrive', 'Encaixe o pendrive no celular. Na próxima tela, abra o menu ☰, escolha o <b>pendrive</b> e toque em <b>Usar esta pasta</b>. O que já estiver lá não é copiado de novo, e nada do pendrive é apagado.', [['sim', 'Já encaixei', 'az']])) return;
+    if (!await pergunta('Copiar tudo para o pendrive', 'Encaixe o pendrive no celular. Na próxima tela, abra o menu ☰, escolha o <b>pendrive</b> e toque em <b>Usar esta pasta</b>. Se esse botão estiver apagado, toque antes em <b>Criar nova pasta</b>. O que já estiver lá não é copiado de novo, e nada do pendrive é apagado.', [['sim', 'Já encaixei', 'az']])) return;
     inicio();
     await chama('pendrive');
   },
