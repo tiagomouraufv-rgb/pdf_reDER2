@@ -54,6 +54,8 @@ android {
 }
 
 dependencies {
+    // deixa todas as partes do Kotlin que as bibliotecas trazem na mesma versão
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.core:core:1.13.1'
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     // análise das fotos dentro do celular: os modelos vão no APK
