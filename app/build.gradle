@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+}
+
+// A chave de assinatura NÃO fica no código: o GitHub Actions a abre com a senha do Secret TIARUTH_KEYSTORE_PASS.
+def ksPath = System.getenv('TIARUTH_KEYSTORE')
+def ksPass = System.getenv('TIARUTH_KEYSTORE_PASS')
+def hasKey = ksPath && ksPass && new File(ksPath).exists()
+
+android {
+    namespace 'com.tiago.nuvemtiaruth'
+    compileSdk 36
+
+    defaultConfig {
+        // nome interno: nunca mudar, senão a atualização vira outro aplicativo
+        applicationId 'com.tiago.nuvemtiaruth'
+        minSdk 30
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    signingConfigs {
+        if (hasKey) {
+            release {
+                storeFile file(ksPath)
+                storeType 'pkcs12'
+                storePassword ksPass
+                keyAlias 'tiaruth'
+                keyPassword ksPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // todo Galaxy com Android 11 ou mais novo é arm64; deixar só ele encolhe o APK
+            ndk { abiFilters 'arm64-v8a' }
+            if (hasKey) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    // análise das fotos dentro do celular: os modelos vão no APK
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:face-detection:16.1.7'
+    implementation 'com.google.mlkit:image-labeling:17.0.9'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20251224'
+    androidTestImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

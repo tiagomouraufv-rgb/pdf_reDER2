@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nuvem da Tia Ruth</string>
+    <string name="guardar_na_nuvem">Guardar na nuvem</string>
+    <color name="fundo">#F6F5F0</color>
+    <color name="ceu">#A9D8EC</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:colorPrimary">#2F76A8</item>
+        <item name="android:colorAccent">#2F76A8</item>
+    </style>
+</resources>

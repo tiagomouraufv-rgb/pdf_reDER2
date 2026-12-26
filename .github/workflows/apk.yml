@@ -1,0 +1,118 @@
+# Nuvem da Tia Ruth: testa, gera o APK sempre com a MESMA assinatura e publica na aba Releases.
+# Só publica quando a versão (versionName em app/build.gradle) é nova.
+# A chave fica cifrada (AES-256) em tiaruth-release.p12.enc; a senha só existe no Secret TIARUTH_KEYSTORE_PASS.
+name: APK da Nuvem da Tia Ruth
+
+on:
+  push:
+    branches: [main, claude/project-thread-560nlc]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Compilar e testar a base
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease > log.txt 2>&1
+          rc=$?
+          tail -n 60 log.txt
+          if [ $rc -ne 0 ]; then
+            msg=$( { grep -E "error:|warning: \[|symbol: |location: |FAILED|Error:" log.txt | head -n 30; sed -n '/What went wrong/,+14p' log.txt; } | head -n 50 | sed 's/%/%25/g' | tr '\n' '|')
+            echo "::error::Falhou: $msg"
+          fi
+          exit $rc
+
+  simulado:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Permitir a aceleração do simulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Usar o app em um Android simulado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash .github/simulado.sh
+      - name: Guardar as telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas-${{ matrix.api }}
+          path: telas
+
+  apk:
+    needs: [compila, simulado]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Versão
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -oP "versionName\s+'\K[^']+" app/build.gradle)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "code=$(grep -oP "versionCode\s+\K\d+" app/build.gradle)" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" >/dev/null 2>&1; then echo "v$VER já publicada; nada a fazer"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v5
+        if: steps.v.outputs.skip != '1'
+        with: { distribution: temurin, java-version: '17' }
+      - name: Gerar o APK assinado
+        if: steps.v.outputs.skip != '1'
+        env:
+          TIARUTH_KEYSTORE_PASS: ${{ secrets.TIARUTH_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$TIARUTH_KEYSTORE_PASS" ]; then
+            echo "::error::Falta o Secret TIARUTH_KEYSTORE_PASS para assinar o APK."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in tiaruth-release.p12.enc -out "$RUNNER_TEMP/k.p12" -pass env:TIARUTH_KEYSTORE_PASS
+          export TIARUTH_KEYSTORE="$RUNNER_TEMP/k.p12"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$TIARUTH_KEYSTORE"
+          cp app/build/outputs/apk/release/app-release.apk "NuvemTiaRuth-${{ steps.v.outputs.ver }}.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify --print-certs "NuvemTiaRuth-${{ steps.v.outputs.ver }}.apk" | grep SHA-256
+      - name: Publicar (aba Releases)
+        if: steps.v.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.v.outputs.ver }}
+          CODE: ${{ steps.v.outputs.code }}
+        run: |
+          APK="NuvemTiaRuth-$VER.apk"
+          jq -n --argjson c "$CODE" --arg v "$VER" --arg s "$(sha256sum "$APK" | cut -d' ' -f1)" --argjson t "$(stat -c %s "$APK")" --rawfile n novidades.txt \
+            --arg u "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VER/$APK" \
+            '{versionCode:$c, versionName:$v, url:$u, sha256:$s, tam:$t, notas:$n}' > versao.json
+          cat versao.json
+          gh release create "v$VER" "$APK" versao.json --target "$GITHUB_SHA" --title "Nuvem da Tia Ruth $VER" --notes-file novidades.txt
