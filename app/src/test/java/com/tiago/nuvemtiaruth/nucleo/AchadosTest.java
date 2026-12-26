@@ -39,7 +39,8 @@ public class AchadosTest {
     @Test public void separaELembra() throws Exception {
         File um = poe("Images/IMG-1.jpg", "igual", 90000);
         File dois = poe("Images/IMG-2.jpg", "igual", 80000);
-        poe("Images/Sent/x.jpg", "minha", 90000);
+        poe("Video/Sent/x.mp4", "meu", 90000);
+        poe("Documents/Sent/x.pdf", "meu", 90000);
         poe("Images/.nomedia", "x", 90000);
         poe("Images/chegando.jpg", "novo", 1000);
         poe("Voice Notes/a.opus", "voz", 90000);

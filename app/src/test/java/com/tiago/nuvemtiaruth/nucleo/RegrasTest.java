@@ -71,6 +71,17 @@ public class RegrasTest {
         assertEquals("Documentos e recibos", Classifica.estilo("Comprovante de pagamento pix", true, true, 0, Collections.emptyMap()));
     }
 
+    @Test public void fotoDeCamera() {
+        assertTrue(Classifica.deCamera("Câmera", false, 100, 100));
+        assertTrue("mandada como documento guarda a marca", Classifica.deCamera("WhatsApp", true, 3000, 4000));
+        assertTrue(Classifica.deCamera("WhatsApp, enviada", false, 1200, 1600));
+        assertFalse("print", Classifica.deCamera("WhatsApp, enviada", false, 720, 1600));
+        assertFalse("montagem quadrada", Classifica.deCamera("WhatsApp, enviada", false, 1080, 1080));
+        assertFalse("recebida", Classifica.deCamera("WhatsApp", false, 1200, 1600));
+        assertEquals("Print da tela", Achados.origem(new File("/a/DCIM/Screenshots/x.jpg"), "Câmera"));
+        assertEquals("WhatsApp, enviada", Achados.origem(new File("/a/WhatsApp/Media/WhatsApp Images/Sent/x.jpg"), "WhatsApp"));
+    }
+
     @Test public void assuntos() {
         Map<String, Float> e = new HashMap<>();
         e.put("Beach", .9f);

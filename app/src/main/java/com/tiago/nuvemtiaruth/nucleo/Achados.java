@@ -22,20 +22,23 @@ import java.util.Set;
 public final class Achados {
     public static final long VIDEO_LONGO = 3 * 60;
     /** Os grupos, na ordem em que aparecem: primeiro o que costuma ser descartado. */
-    public static final String[] GRUPOS = {"Repetidas", "Mensagens", "Propaganda", "Vídeos longos", "Vídeos curtos", "Documentos e recibos", "PDF", "Word", "PowerPoint", "Excel", "Pessoas", "Outras fotos", "Áudios", "Outros", "Separando"};
+    public static final String[] GRUPOS = {"Repetidas", "Mensagens", "Propaganda", "Vídeos longos", "Vídeos curtos", "Documentos e recibos", "PDF", "Word", "PowerPoint", "Excel", "Fotos de câmera", "Pessoas", "Outras fotos", "Áudios", "Outros", "Separando"};
 
     /** Sobe quando as regras de separação mudam: o que ela ainda não decidiu é olhado de novo. */
-    public static final int REGRA = 2;
+    public static final int REGRA = 3;
 
     public static boolean faltaOlhar(JSONObject o) {
         if (!o.optBoolean("visto")) return true;
         if (o.optInt("regra", 1) >= REGRA || !o.optString("d").isEmpty()) return false;
+        if (o.optString("origem").equals("Câmera")) return true;
         // da regra 1 para a 2 só mudou o que era "Pessoas" ou "Outras fotos"
-        return o.optString("estilo").equals("Pessoas") || o.optString("estilo").equals("Outras fotos");
+        return o.optInt("regra", 1) < 2 && (o.optString("estilo").equals("Pessoas") || o.optString("estilo").equals("Outras fotos"));
     }
 
     /** De onde veio, pelo caminho: o Telegram também guarda dentro de Pictures e de Download. */
-    static String origem(File f, String daPasta) {
+    public static String origem(File f, String daPasta) {
+        if (f.getPath().contains("/Screenshots/")) return "Print da tela";
+        if (f.getPath().contains("/WhatsApp") && f.getPath().contains("/Sent/")) return "WhatsApp, enviada";
         return f.getPath().contains("/Telegram/") ? "Telegram" : daPasta;
     }
 
@@ -85,7 +88,8 @@ public final class Achados {
             String n = f.getName();
             if (n.startsWith(".")) continue;
             if (f.isDirectory()) {
-                if (n.equals("Sent") || n.equals("Private") || n.contains("Stickers") || n.contains("Profile Photos") || n.contains("Wallpaper") || n.equals("Nuvem da Tia Ruth")) continue;
+                // das enviadas, só as fotos: as tiradas dentro do WhatsApp ficam apenas ali
+                if (n.equals("Sent") && !d.getName().endsWith("Images") || n.equals("Private") || n.contains("Stickers") || n.contains("Profile Photos") || n.contains("Wallpaper") || n.equals("Nuvem da Tia Ruth")) continue;
                 if (!audios && (n.contains("Voice Notes") || n.contains("Audio"))) continue;
                 anda(f, origem, audios, agora, fundo + 1, velhos, vistos, novos);
                 continue;

@@ -1,9 +1,11 @@
 package com.tiago.nuvemtiaruth;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.pdf.PdfRenderer;
+import android.media.ExifInterface;
 import android.media.MediaMetadataRetriever;
 import android.media.ThumbnailUtils;
 import android.os.ParcelFileDescriptor;
@@ -52,6 +54,21 @@ final class Midia {
             }
         } catch (SecurityException comSenha) {
             throw new IOException("PDF com senha", comSenha);
+        }
+    }
+
+    /** O arquivo traz a marca ou o modelo da câmera? Aproveita para dizer largura e altura, sem abrir a imagem. */
+    static boolean temCamera(File f, int[] lados) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getPath(), o);
+        lados[0] = o.outWidth;
+        lados[1] = o.outHeight;
+        try {
+            ExifInterface e = new ExifInterface(f.getPath());
+            return e.getAttribute(ExifInterface.TAG_MAKE) != null || e.getAttribute(ExifInterface.TAG_MODEL) != null;
+        } catch (IOException | RuntimeException semDados) {
+            return false;
         }
     }
 

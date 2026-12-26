@@ -142,7 +142,7 @@ public final class Nuvem {
     private static String estilo(String tipo, String e) {
         if (tipo.equals("Vídeos")) return e.equals("Longos") ? e : "Curtos";
         if (!tipo.equals("Fotos")) return "";
-        return Util.ESTILOS.indexOf(e) >= 0 && Util.ESTILOS.indexOf(e) < 5 ? e : "Outras fotos";
+        return Util.ESTILOS.indexOf(e) >= 0 && Util.ESTILOS.indexOf(e) <= Util.ESTILOS.indexOf("Outras fotos") ? e : "Outras fotos";
     }
 
     private File pasta(String tipo, String estilo, String mes) throws IOException {

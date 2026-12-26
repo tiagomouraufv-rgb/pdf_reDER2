@@ -61,9 +61,9 @@ const previa = o => {
 const GRUPOS = {
   Repetidas: ['Repetidas', 'Iguais a outra que você já tem'], Mensagens: ['Bom dia e mensagens', 'Imagens com recadinhos'], Propaganda: ['Promoções e propaganda', 'Ofertas e fotos de produtos'],
   'Vídeos longos': ['Vídeos longos', 'Mais de 3 minutos. Ocupam muito espaço'], 'Vídeos curtos': ['Vídeos curtos', 'Até 3 minutos'], 'Documentos e recibos': ['Fotos de documentos', 'Recibos, bilhetes e papéis'],
-  PDF: ['PDF', 'Documentos'], Word: ['Word', 'Textos'], PowerPoint: ['PowerPoint', 'Apresentações'], Excel: ['Excel', 'Planilhas'], Pessoas: ['Fotos com pessoas', ''], 'Outras fotos': ['Outras fotos', 'Lugares, coisas e bichos'], 'Áudios': ['Áudios', ''], Outros: ['Outros arquivos', ''], Separando: ['Ainda separando', 'O app está olhando estas. Volte daqui a pouco'],
+  PDF: ['PDF', 'Documentos'], Word: ['Word', 'Textos'], PowerPoint: ['PowerPoint', 'Apresentações'], Excel: ['Excel', 'Planilhas'], 'Fotos de câmera': ['Fotos de câmera', 'As que você tirou'], Pessoas: ['Fotos com pessoas', 'Que você recebeu'], 'Outras fotos': ['Outras fotos', 'Lugares, coisas e bichos'], 'Áudios': ['Áudios', ''], Outros: ['Outros arquivos', ''], Separando: ['Ainda separando', 'O app está olhando estas. Volte daqui a pouco'],
 };
-const ESTILOS = ['Mensagens', 'Propaganda', 'Pessoas', 'Documentos e recibos', 'Outras fotos'];
+const ESTILOS = ['Mensagens', 'Propaganda', 'Pessoas', 'Documentos e recibos', 'Fotos de câmera', 'Outras fotos'];
 const nomeEstilo = e => ({ Propaganda: 'Promoções e propaganda', Mensagens: 'Bom dia e mensagens', Pessoas: 'Fotos com pessoas', 'Documentos e recibos': 'Fotos de documentos', Longos: 'Vídeos longos', Curtos: 'Vídeos curtos' })[e] || e;
 const ASSUNTOS = ['Aula', 'Festas', 'Pessoas', 'Praia', 'Passeios', 'Animais', 'Comida', 'Plantas'];
 
@@ -411,7 +411,7 @@ const A = {
     const o = nuvem.find(x => x.id === T().id);
     const r = await pergunta('Que tipo de foto é esta?', '', ESTILOS.map(e => [e, nomeEstilo(e), e === o.estilo ? 'am' : '']));
     if (!r) return;
-    const s = ['Pessoas', 'Outras fotos'].includes(r) ? await pergunta('E o assunto?', '', [...ASSUNTOS, 'Nenhum'].map(a => [a, a, a === o.assunto ? 'am' : ''])) : 'Nenhum';
+    const s = ['Pessoas', 'Fotos de câmera', 'Outras fotos'].includes(r) ? await pergunta('E o assunto?', '', [...ASSUNTOS, 'Nenhum'].map(a => [a, a, a === o.assunto ? 'am' : ''])) : 'Nenhum';
     if (!s) return;
     troca(await chama('organiza', { ids: [o.id], estilo: r, assunto: s === 'Nenhum' ? '' : s }));
     avisa('Mudei de lugar.');

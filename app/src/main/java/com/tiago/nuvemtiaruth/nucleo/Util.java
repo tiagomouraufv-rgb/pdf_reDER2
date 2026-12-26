@@ -25,7 +25,7 @@ public final class Util {
     /** Tipos de arquivo: são também os nomes das pastas no cartão. */
     public static final List<String> TIPOS = Arrays.asList("Fotos", "Vídeos", "PDF", "Word", "PowerPoint", "Excel", "Áudios", "Outros");
     /** Estilos: a subpasta dentro do tipo. */
-    public static final List<String> ESTILOS = Arrays.asList("Mensagens", "Propaganda", "Pessoas", "Documentos e recibos", "Outras fotos", "Longos", "Curtos", "");
+    public static final List<String> ESTILOS = Arrays.asList("Mensagens", "Propaganda", "Pessoas", "Documentos e recibos", "Fotos de câmera", "Outras fotos", "Longos", "Curtos", "");
     private static final String[] MESES = {"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"};
     private static final Pattern DATA = Pattern.compile("(?<!\\d)(20[0-4]\\d)-?(0[1-9]|1[0-2])-?(0[1-9]|[12]\\d|3[01])(?!\\d)");
 

@@ -203,11 +203,12 @@ public class FluxoTest {
             String n = o.getString("onde");
             if (n.equals(produto.getPath()) || n.equals(telegram.getPath())) assertEquals(n, "Propaganda", o.getString("estilo"));
             if (n.equals(telegram.getPath())) assertEquals("Telegram", o.getString("origem"));
-            if (n.equals(daCamera.getPath())) assertNotEquals(n, "Propaganda", o.getString("estilo"));
+            if (n.equals(daCamera.getPath())) assertEquals(n, "Fotos de câmera", o.getString("estilo"));
         }
         ve("Bom dia e mensagens");
         ve("Promoções e propaganda");
         ve("Fotos de documentos");
+        ve("Fotos de câmera");
 
         // propaganda: apagar de vez, sem ir para a nuvem
         toca("Promoções e propaganda");
@@ -240,6 +241,7 @@ public class FluxoTest {
         assertTrue(new File(nuvem, "Fotos/Documentos e recibos/2026-12 dezembro/IMG-20261221-WA0003.jpg").isFile());
         assertFalse("propaganda não foi para a nuvem", new File(nuvem, "Fotos/Propaganda").exists());
         assertTrue(new File(nuvem, "PDF/" + Util.pastaMes(Util.mes(pdf.getName(), System.currentTimeMillis())) + "/Reunião de pais.pdf").isFile());
+        assertTrue(new File(nuvem, "Fotos/Fotos de câmera/2026-12 dezembro/20261221_101010.jpg").isFile());
         assertFalse(recibo.exists());
         assertFalse(repetida.exists());
         assertFalse(pdf.exists());

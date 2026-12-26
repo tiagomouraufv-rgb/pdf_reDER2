@@ -78,7 +78,7 @@ final class Analisador {
         JSONObject o = a.pega(id);
         if (o == null || !Achados.faltaOlhar(o)) return o;
         File f = Achados.arquivo(o);
-        String estilo = "", assunto = "";
+        String estilo = "", assunto = "", origem = Achados.origem(f, o.optString("origem"));
         JSONObject previa = null;
         switch (o.optString("tipo")) {
             case "Vídeos": {
@@ -105,14 +105,18 @@ final class Analisador {
                 Bitmap b = Midia.imagem(f, "Fotos", 1280);
                 if (b == null) break;
                 String t = le(b);
-                String origem = o.optString("origem");
-                boolean canal = origem.equals("WhatsApp") || origem.equals("Telegram"), produto = canal && produto(b);
+                int[] lados = {0, 0};
+                boolean marca = Midia.temCamera(f, lados), camera = Classifica.deCamera(origem, marca, lados[0], lados[1]);
+                boolean canal = !marca && (origem.startsWith("WhatsApp") || origem.equals("Telegram")), produto = canal && produto(b);
                 // o texto e o fundo já resolvem muitas; só o resto precisa procurar rostos e elementos
-                boolean resolvido = !Classifica.peloTexto(t, produto, canal).isEmpty();
+                String pronto = Classifica.peloTexto(t, produto, canal);
+                // foto dela com um cartaz de "promoção" ou "bom dia" ao fundo continua sendo foto dela
+                if (camera && !canal && !pronto.equals("Documentos e recibos")) pronto = "";
+                boolean resolvido = !pronto.isEmpty();
                 int r = resolvido ? 0 : contaRostos(b);
                 Map<String, Float> e = resolvido ? new HashMap<>() : elementos(b);
                 b.recycle();
-                estilo = Classifica.estilo(t, produto, canal, r, e);
+                estilo = resolvido ? pronto : camera ? "Fotos de câmera" : Classifica.estilo(t, produto, canal, r, e);
                 assunto = Classifica.assunto(estilo, r, e);
                 if (estilo.equals("Documentos e recibos")) previa = Previa.texto(t, "Foto");
                 break;
@@ -120,8 +124,8 @@ final class Analisador {
             default:
         }
         // ela pode ter decidido algo enquanto a análise rodava: muda() parte do registro atual
-        return previa == null ? a.muda(id, "visto", true, "regra", Achados.REGRA, "estilo", estilo, "assunto", assunto)
-                : a.muda(id, "visto", true, "regra", Achados.REGRA, "estilo", estilo, "assunto", assunto, "previa", previa);
+        return previa == null ? a.muda(id, "visto", true, "regra", Achados.REGRA, "origem", origem, "estilo", estilo, "assunto", assunto)
+                : a.muda(id, "visto", true, "regra", Achados.REGRA, "origem", origem, "estilo", estilo, "assunto", assunto, "previa", previa);
     }
 
     private static boolean produto(Bitmap b) {

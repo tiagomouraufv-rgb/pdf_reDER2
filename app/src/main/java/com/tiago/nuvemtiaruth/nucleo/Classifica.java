@@ -46,6 +46,17 @@ public final class Classifica {
         return "";
     }
 
+    /**
+     * Foto tirada por ela. Vale a pasta da câmera ou a marca da câmera dentro do arquivo. O WhatsApp apaga essa marca,
+     * então, no que ela mandou por lá, vale a proporção de foto de celular (3:4 ou 9:16): print e montagem não têm.
+     */
+    public static boolean deCamera(String origem, boolean marca, int largura, int altura) {
+        if (origem.equals("Câmera") || marca) return true;
+        if (!origem.equals("WhatsApp, enviada") || Math.max(largura, altura) < 1000) return false;
+        double p = Math.max(largura, altura) / (double) Math.min(largura, altura);
+        return Math.abs(p - 4 / 3.) < .02 || Math.abs(p - 16 / 9.) < .02;
+    }
+
     public static String estilo(String texto, boolean produto, boolean canal, int rostos, Map<String, Float> elementos) {
         String e = peloTexto(texto, produto, canal);
         if (!e.isEmpty()) return e;
