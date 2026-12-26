@@ -20,6 +20,11 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.tiago.nuvemtiaruth.nucleo.Convite;
 import com.tiago.nuvemtiaruth.nucleo.Util;
 
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
+
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -28,6 +33,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /** O caminho inteiro em um Android simulado: o mesmo aparelho faz os dois papéis, um depois do outro. */
 @RunWith(AndroidJUnit4.class)
@@ -226,6 +232,26 @@ public class FluxoTest {
         toca("Trazer de volta");
         ve("A lixeira está vazia");
         assertEquals(1, new File(nuvem, "PDF").listFiles()[0].listFiles().length);
+
+        // o seletor do Android faz o papel do pendrive: a pasta Documents
+        toca("Voltar");
+        toca("Copiar para o pendrive");
+        captura("pendrive");
+        toca("Já encaixei");
+        UiDevice u = UiDevice.getInstance(in);
+        UiObject2 docs = u.wait(Until.findObject(By.text("Documents")), 15000);
+        captura("escolher-pasta");
+        assertNotNull("seletor sem a pasta Documents", docs);
+        docs.click();
+        UiObject2 usar = u.wait(Until.findObject(By.text(Pattern.compile("(?i)use this folder")).enabled(true)), 15000);
+        assertNotNull("sem o botão usar esta pasta", usar);
+        Thread.sleep(1000);
+        u.findObject(By.text(Pattern.compile("(?i)use this folder"))).click();
+        u.wait(Until.findObject(By.text(Pattern.compile("(?i)allow"))), 15000).click();
+        ve("Pode tirar o pendrive");
+        captura("pendrive-pronto");
+        File copia = new File(cartao, "Documents/Nuvem da Tia Ruth/Fotos/Documentos e recibos/2026-12 dezembro/IMG-20261221-WA0003.jpg");
+        assertEquals(Util.sha(new File(nuvem, "Fotos/Documentos e recibos/2026-12 dezembro/IMG-20261221-WA0003.jpg")), Util.sha(copia));
 
         // já verificado não volta a aparecer; "ver tudo" mostra
         js("inicio()||desenha()");

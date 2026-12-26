@@ -107,6 +107,14 @@ public final class Atualizador extends BroadcastReceiver {
             f.delete();
             throw new IOException("O arquivo baixado não confere.");
         }
+        try {
+            instala(c, f);
+        } finally {
+            f.delete();
+        }
+    }
+
+    static void instala(Context c, File f) throws IOException {
         muda("instalando");
         PackageInstaller i = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -121,8 +129,6 @@ public final class Atualizador extends BroadcastReceiver {
             }
             Intent r = new Intent(c, Atualizador.class);
             s.commit(PendingIntent.getBroadcast(c, id, r, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
-        } finally {
-            f.delete();
         }
     }
 

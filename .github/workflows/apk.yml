@@ -68,6 +68,24 @@ jobs:
           name: telas-${{ matrix.api }}
           path: telas
 
+  # um arquivo só com as fotos das telas, para conferir sem baixar o simulador
+  telas:
+    needs: simulado
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { path: telas }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf telas.tgz telas
+          gh release view telas-de-teste >/dev/null 2>&1 || gh release create telas-de-teste --prerelease --target "$GITHUB_SHA" --title "Telas do teste automático" --notes "Não é o aplicativo. O APK está na versão marcada como Latest."
+          gh release upload telas-de-teste telas.tgz --clobber
+
   apk:
     needs: [compila, simulado]
     runs-on: ubuntu-latest
