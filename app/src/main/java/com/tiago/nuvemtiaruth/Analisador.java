@@ -55,7 +55,7 @@ final class Analisador {
             a.comparaIguais(Central.comoLista(Central.listaGuardada(c)));
             Central.avisa();
             List<JSONObject> l = new ArrayList<>();
-            for (JSONObject o : a.todos()) if (!o.optBoolean("visto")) l.add(o);
+            for (JSONObject o : a.todos()) if (Achados.faltaOlhar(o)) l.add(o);
             l.sort((x, y) -> Long.compare(y.optLong("mod"), x.optLong("mod")));
             feito = 0;
             total = l.size();
@@ -76,7 +76,7 @@ final class Analisador {
     static synchronized JSONObject analisa(Context c, String id) throws IOException, JSONException {
         Achados a = Central.achados(c);
         JSONObject o = a.pega(id);
-        if (o == null || o.optBoolean("visto")) return o;
+        if (o == null || !Achados.faltaOlhar(o)) return o;
         File f = Achados.arquivo(o);
         String estilo = "", assunto = "";
         JSONObject previa = null;
@@ -105,10 +105,14 @@ final class Analisador {
                 Bitmap b = Midia.imagem(f, "Fotos", 1280);
                 if (b == null) break;
                 String t = le(b);
-                int r = contaRostos(b);
-                Map<String, Float> e = elementos(b);
+                String origem = o.optString("origem");
+                boolean canal = origem.equals("WhatsApp") || origem.equals("Telegram"), produto = canal && produto(b);
+                // o texto e o fundo já resolvem muitas; só o resto precisa procurar rostos e elementos
+                boolean resolvido = !Classifica.peloTexto(t, produto, canal).isEmpty();
+                int r = resolvido ? 0 : contaRostos(b);
+                Map<String, Float> e = resolvido ? new HashMap<>() : elementos(b);
                 b.recycle();
-                estilo = Classifica.estilo(t, r, e);
+                estilo = Classifica.estilo(t, produto, canal, r, e);
                 assunto = Classifica.assunto(estilo, r, e);
                 if (estilo.equals("Documentos e recibos")) previa = Previa.texto(t, "Foto");
                 break;
@@ -116,8 +120,16 @@ final class Analisador {
             default:
         }
         // ela pode ter decidido algo enquanto a análise rodava: muda() parte do registro atual
-        return previa == null ? a.muda(id, "visto", true, "estilo", estilo, "assunto", assunto)
-                : a.muda(id, "visto", true, "estilo", estilo, "assunto", assunto, "previa", previa);
+        return previa == null ? a.muda(id, "visto", true, "regra", Achados.REGRA, "estilo", estilo, "assunto", assunto)
+                : a.muda(id, "visto", true, "regra", Achados.REGRA, "estilo", estilo, "assunto", assunto, "previa", previa);
+    }
+
+    private static boolean produto(Bitmap b) {
+        Bitmap p = Bitmap.createScaledBitmap(b, 64, 64, true);
+        int[] cores = new int[64 * 64];
+        p.getPixels(cores, 0, 64, 0, 0, 64, 64);
+        if (p != b) p.recycle();
+        return Classifica.produto(cores, 64, 64);
     }
 
     private static String le(Bitmap b) {

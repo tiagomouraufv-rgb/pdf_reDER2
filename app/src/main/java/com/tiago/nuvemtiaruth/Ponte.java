@@ -251,7 +251,8 @@ final class Ponte {
             for (JSONObject o : e.getValue()) {
                 tam += o.optLong("tam");
                 String m = a.motivo(o.optString("id"));
-                l.put(m == null ? o : new JSONObject(o.toString()).put("motivo", m));
+                // só o que a tela usa: podem ser mais de dez mil arquivos
+                l.put(new JSONObject().put("id", o.opt("id")).put("nome", o.opt("nome")).put("tipo", o.opt("tipo")).put("tam", o.opt("tam")).put("origem", o.opt("origem")).put("previa", o.opt("previa")).put("motivo", m));
             }
             r.put(new JSONObject().put("nome", e.getKey()).put("tam", tam).put("itens", l));
         }

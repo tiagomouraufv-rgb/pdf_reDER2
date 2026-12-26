@@ -109,6 +109,24 @@ public class FluxoTest {
         return velho(f);
     }
 
+    private File produto(File f) throws Exception {
+        f.getParentFile().mkdirs();
+        Bitmap b = Bitmap.createBitmap(900, 900, Bitmap.Config.ARGB_8888);
+        Canvas k = new Canvas(b);
+        k.drawColor(Color.rgb(255, 80, 20));
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.rgb(30, 30, 30));
+        k.drawRoundRect(200, 150, 640, 700, 60, 60, p);
+        p.setColor(Color.WHITE);
+        k.drawRect(780, 40, 860, 120, p);
+        p.setColor(f.getPath().hashCode() | 0xFF000000); // um ponto diferente em cada uma, para não serem repetidas
+        k.drawRect(300, 300, 330, 330, p);
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            b.compress(Bitmap.CompressFormat.JPEG, 90, o);
+        }
+        return velho(f);
+    }
+
     private File velho(File f) {
         f.setLastModified(System.currentTimeMillis() - 120000);
         return f;
@@ -125,6 +143,11 @@ public class FluxoTest {
         File recibo = imagem("WhatsApp Images/IMG-20261221-WA0003.jpg", Color.WHITE, "RECIBO", "CPF 000.000.000-00", "Valor total R$ 48,00", "Pagamento em dinheiro");
         File repetida = imagem("WhatsApp Images/IMG-20261222-WA0004.jpg", Color.WHITE, "RECIBO", "CPF 000.000.000-00", "Valor total R$ 48,00", "Pagamento em dinheiro");
         repetida.setLastModified(System.currentTimeMillis() - 60000);
+        // anúncio de canal: um objeto no fundo liso, quase sem texto; e a mesma imagem como se fosse da câmera
+        File produto = produto(new File(whats, "WhatsApp Images/IMG-20261221-WA0046.jpg"));
+        File telegram = produto(new File(cartao, "Pictures/Telegram/photo_5.jpg"));
+        telegram.setLastModified(System.currentTimeMillis() - 90000);
+        File daCamera = produto(new File(cartao, "DCIM/Camera/20261221_101010.jpg"));
         File pdf = new File(whats, "WhatsApp Documents/Reunião de pais.pdf");
         pdf.getParentFile().mkdirs();
         PdfDocument d = new PdfDocument();
@@ -170,24 +193,33 @@ public class FluxoTest {
         js("leu(" + JSONObject.quote(convite) + ")");
         ve("Oi, tia Ruth!");
         ve("arquivos novos");
-        for (int i = 0; i < 240 && (Central.achados(c).novos() < 5 || Analisador.total > 0); i++) Thread.sleep(500);
+        for (int i = 0; i < 240 && (Central.achados(c).novos() < 8 || Analisador.total > 0); i++) Thread.sleep(500);
         captura("inicio");
         toca("Ver o que chegou");
         ve("Repetidas");
         for (JSONObject o : Central.achados(c).todos()) Log.i("FluxoTest", o.toString());
         captura("grupos");
+        for (JSONObject o : Central.achados(c).todos()) {
+            String n = o.getString("onde");
+            if (n.equals(produto.getPath()) || n.equals(telegram.getPath())) assertEquals(n, "Propaganda", o.getString("estilo"));
+            if (n.equals(telegram.getPath())) assertEquals("Telegram", o.getString("origem"));
+            if (n.equals(daCamera.getPath())) assertNotEquals(n, "Propaganda", o.getString("estilo"));
+        }
         ve("Bom dia e mensagens");
-        ve("Propaganda");
+        ve("Promoções e propaganda");
         ve("Fotos de documentos");
 
         // propaganda: apagar de vez, sem ir para a nuvem
-        toca("Propaganda");
+        toca("Promoções e propaganda");
         captura("propaganda");
         toca("Apagar");
         captura("apagar");
         toca("Apagar para sempre");
         ve("O que chegou");
         assertFalse(oferta.exists());
+        assertFalse(produto.exists());
+        assertFalse(telegram.exists());
+        assertTrue(daCamera.exists());
 
         // bom dia: deixar no celular
         toca("Bom dia e mensagens");

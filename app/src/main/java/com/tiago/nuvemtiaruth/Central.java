@@ -108,6 +108,8 @@ final class Central {
         l.add(new Achados.Raiz(new File(r, "Android/media/com.whatsapp/WhatsApp/Media"), "WhatsApp"));
         l.add(new Achados.Raiz(new File(r, "Android/media/com.whatsapp.w4b/WhatsApp Business/Media"), "WhatsApp"));
         l.add(new Achados.Raiz(new File(r, "WhatsApp/Media"), "WhatsApp"));
+        for (String t : new String[]{"org.telegram.messenger", "org.telegram.messenger.web"}) l.add(new Achados.Raiz(new File(r, "Android/media/" + t + "/Telegram"), "Telegram"));
+        l.add(new Achados.Raiz(new File(r, "Telegram"), "Telegram"));
         l.add(new Achados.Raiz(new File(r, "DCIM"), "Câmera"));
         l.add(new Achados.Raiz(new File(r, "Pictures"), "Imagens"));
         l.add(new Achados.Raiz(new File(r, "Movies"), "Vídeos"));

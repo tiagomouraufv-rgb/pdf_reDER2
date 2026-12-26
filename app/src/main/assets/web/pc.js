@@ -3,7 +3,7 @@ const m = document.getElementById('m');
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const TIPOS = ['Fotos', 'Vídeos', 'PDF', 'Word', 'PowerPoint', 'Excel', 'Áudios', 'Outros'];
-const NOMES = { Mensagens: 'Bom dia e mensagens', Pessoas: 'Fotos com pessoas', 'Documentos e recibos': 'Fotos de documentos', Longos: 'Vídeos longos', Curtos: 'Vídeos curtos' };
+const NOMES = { Propaganda: 'Promoções e propaganda', Mensagens: 'Bom dia e mensagens', Pessoas: 'Fotos com pessoas', 'Documentos e recibos': 'Fotos de documentos', Longos: 'Vídeos longos', Curtos: 'Vídeos curtos' };
 const tam = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 let l = [], tipo = '', estilo = null, ate = 120;
 

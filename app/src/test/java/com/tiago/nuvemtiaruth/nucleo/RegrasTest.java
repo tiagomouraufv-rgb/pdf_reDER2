@@ -19,7 +19,7 @@ public class RegrasTest {
     @Rule public TemporaryFolder tmp = new TemporaryFolder();
 
     private static String estilo(String texto, int rostos) {
-        return Classifica.estilo(texto, rostos, Collections.emptyMap());
+        return Classifica.estilo(texto, false, true, rostos, Collections.emptyMap());
     }
 
     @Test public void estilos() {
@@ -31,6 +31,44 @@ public class RegrasTest {
         assertEquals("Documentos e recibos", estilo("Nota fiscal CNPJ 00 promoção desconto R$ 10 oferta frete", 0));
         assertEquals("Pessoas", estilo("", 2));
         assertEquals("Outras fotos", estilo("praia de Guarapari", 0));
+    }
+
+    private static int[] quadro(int fundo, int ruido) {
+        java.util.Random r = new java.util.Random(7);
+        int[] c = new int[64 * 64];
+        for (int i = 0; i < c.length; i++) {
+            c[i] = 0;
+            for (int k = 0; k < 3; k++) c[i] |= Math.max(0, Math.min(255, (fundo >> 8 * k & 255) + (ruido == 0 ? 0 : r.nextInt(2 * ruido) - ruido))) << 8 * k;
+        }
+        return c;
+    }
+
+    private static int[] pinta(int[] c, int cor, int x0, int y0, int x1, int y1) {
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) c[y * 64 + x] = cor;
+        return c;
+    }
+
+    private static boolean produto(int[] c) {
+        return Classifica.produto(c, 64, 64);
+    }
+
+    @Test public void fotoDeProduto() {
+        int preto = 0x202020;
+        // objeto no centro, logotipo no canto e nome do canal embaixo
+        assertTrue(produto(pinta(pinta(pinta(quadro(0xffdd00, 6), preto, 10, 14, 54, 48), 0xffffff, 50, 2, 60, 9), 0xffff90, 20, 53, 44, 56)));
+        assertTrue(produto(pinta(quadro(0xffffff, 0), preto, 20, 10, 44, 54)));
+        assertFalse("fundo cheio de coisas", produto(pinta(quadro(0x808080, 110), preto, 10, 14, 54, 48)));
+        assertFalse("nada na foto", produto(quadro(0xffdd00, 6)));
+        assertFalse("vários objetos", produto(pinta(pinta(pinta(quadro(0xffffff, 0), preto, 8, 8, 24, 24), preto, 40, 8, 56, 24), preto, 24, 40, 40, 56)));
+        assertFalse("captura escura", produto(pinta(quadro(0x101010, 0), 0xffffff, 10, 14, 54, 48)));
+        int[] ceu = quadro(0x60a0ff, 0);
+        assertFalse("paisagem", produto(pinta(ceu, 0x2f7d32, 0, 38, 64, 64)));
+        // a origem decide: a mesma imagem tirada pela câmera não é promoção
+        assertEquals("Propaganda", Classifica.estilo("Lipe OFERTAS", true, true, 0, Collections.emptyMap()));
+        assertEquals("Propaganda", Classifica.estilo("", true, true, 0, Collections.emptyMap()));
+        assertEquals("Outras fotos", Classifica.estilo("", true, false, 0, Collections.emptyMap()));
+        assertEquals("Mensagens", Classifica.estilo("Bom dia!", true, true, 0, Collections.emptyMap()));
+        assertEquals("Documentos e recibos", Classifica.estilo("Comprovante de pagamento pix", true, true, 0, Collections.emptyMap()));
     }
 
     @Test public void assuntos() {

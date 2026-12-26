@@ -22,7 +22,22 @@ import java.util.Set;
 public final class Achados {
     public static final long VIDEO_LONGO = 3 * 60;
     /** Os grupos, na ordem em que aparecem: primeiro o que costuma ser descartado. */
-    public static final String[] GRUPOS = {"Repetidas", "Mensagens", "Propaganda", "Vídeos longos", "Vídeos curtos", "Documentos e recibos", "PDF", "Word", "PowerPoint", "Excel", "Pessoas", "Outras fotos", "Áudios", "Outros"};
+    public static final String[] GRUPOS = {"Repetidas", "Mensagens", "Propaganda", "Vídeos longos", "Vídeos curtos", "Documentos e recibos", "PDF", "Word", "PowerPoint", "Excel", "Pessoas", "Outras fotos", "Áudios", "Outros", "Separando"};
+
+    /** Sobe quando as regras de separação mudam: o que ela ainda não decidiu é olhado de novo. */
+    public static final int REGRA = 2;
+
+    public static boolean faltaOlhar(JSONObject o) {
+        if (!o.optBoolean("visto")) return true;
+        if (o.optInt("regra", 1) >= REGRA || !o.optString("d").isEmpty()) return false;
+        // da regra 1 para a 2 só mudou o que era "Pessoas" ou "Outras fotos"
+        return o.optString("estilo").equals("Pessoas") || o.optString("estilo").equals("Outras fotos");
+    }
+
+    /** De onde veio, pelo caminho: o Telegram também guarda dentro de Pictures e de Download. */
+    static String origem(File f, String daPasta) {
+        return f.getPath().contains("/Telegram/") ? "Telegram" : daPasta;
+    }
 
     public static final class Raiz {
         final File pasta;
@@ -86,7 +101,7 @@ public final class Achados {
             JSONObject v = velhos.get(id);
             if (v != null && v.optLong("tam") == tam && v.optLong("mod") == mod) continue;
             novos.add(new JSONObject().put("id", id).put("onde", f.getPath()).put("nome", n).put("tam", tam).put("mod", mod)
-                    .put("tipo", tipo).put("mes", Util.mes(n, mod)).put("origem", origem).put("estilo", "").put("assunto", "").put("d", ""));
+                    .put("tipo", tipo).put("mes", Util.mes(n, mod)).put("origem", origem(f, origem)).put("estilo", "").put("assunto", "").put("d", ""));
         }
     }
 
@@ -153,6 +168,7 @@ public final class Achados {
         String t = o.optString("tipo");
         if (t.equals("Vídeos")) return o.optString("estilo").equals("Longos") ? "Vídeos longos" : "Vídeos curtos";
         if (!t.equals("Fotos")) return t;
+        if (!o.optBoolean("visto")) return "Separando";
         return o.optString("estilo").isEmpty() ? "Outras fotos" : o.optString("estilo");
     }
 

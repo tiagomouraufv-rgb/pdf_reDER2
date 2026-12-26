@@ -46,6 +46,11 @@ public class AchadosTest {
         poe("Documents/Prova.pdf", "pdf", 90000);
         a.procura(raizes, false, agora);
         assertEquals(3, a.novos());
+        a.muda(Achados.id(um), "visto", true, "estilo", "Outras fotos");
+        assertTrue("regra antiga: olha de novo", Achados.faltaOlhar(a.pega(Achados.id(um))));
+        a.muda(Achados.id(um), "regra", Achados.REGRA);
+        assertFalse(Achados.faltaOlhar(a.pega(Achados.id(um))));
+        assertEquals(1, a.grupos(false).get("Separando").size());
         a.comparaIguais(Collections.emptyList());
         assertEquals(1, a.grupos(false).get("Repetidas").size());
         assertEquals("Igual a IMG-1.jpg", a.motivo(Achados.id(dois)));

@@ -14,7 +14,8 @@ public final class Classifica {
 
     private static final Pattern SAUDACAO = Pattern.compile("\\b(bom dia|boa tarde|boa noite|boa semana|bom final de semana|bom fim de semana|feliz (dia|natal|ano|pascoa|aniversario|domingo|sabado|segunda|terca|quarta|quinta|sexta)|deus (te |lhe |vos )?abencoe|abencoad[oa]|gratidao|otima semana|otimo dia|amem|bencaos)\\b");
     private static final Pattern PRECO = Pattern.compile("r\\$ ?\\d|\\b\\d+ ?% ?(off|de desconto)\\b");
-    private static final Pattern VENDA = Pattern.compile("\\b(promocao|oferta|ofertas|compre|desconto|aproveite|imperdivel|frete|parcele|delivery|encomendas?|pedidos?|liquidacao|vendo|vende-se|aluga-se|cupom|whatsapp|ligue)\\b");
+    private static final Pattern VENDA = Pattern.compile("\\b(promocao|oferta|ofertas|compre|desconto|aproveite|imperdivel|frete|parcele|delivery|encomendas?|pedidos?|liquidacao|vendo|vende-se|aluga-se|cupom|whatsapp|ligue|achadinhos?|menor preco|mercado livre|shopee|amazon|magalu|magazine luiza|aliexpress|shein|casas bahia)\\b");
+    private static final Pattern PROMO = Pattern.compile("\\b(ofertas?|promocao|promocoes|desconto|descontos|cupom|cupons|frete gratis|achadinhos?|imperdivel|menor preco)\\b");
     private static final Pattern PAPEL = Pattern.compile("\\b(recibo|nota fiscal|cpf|cnpj|comprovante|pagamento|boleto|vencimento|valor total|declaracao|certificado|requerimento|assinatura|data de nascimento|protocolo|autenticacao|pix)\\b");
 
     private static String limpo(String s) {
@@ -28,17 +29,80 @@ public final class Classifica {
         return n;
     }
 
-    public static String estilo(String texto, int rostos, Map<String, Float> elementos) {
+    /**
+     * O que dá para decidir só com o texto e o desenho da imagem. Vazio = ainda não sei.
+     * "canal" = veio do WhatsApp ou do Telegram; foto da câmera dela nunca vira promoção por ter um objeto só.
+     */
+    public static String peloTexto(String texto, boolean produto, boolean canal) {
         String t = limpo(texto);
         int letras = t.replaceAll("[^a-z0-9]", "").length();
         int papel = conta(PAPEL, t), venda = conta(VENDA, t) + 2 * conta(PRECO, t);
         // na dúvida entre propaganda e documento, vale o mais seguro: documento
-        if (papel >= 2 || papel == 1 && letras > 60 || tem(elementos, "Receipt", .7f)) return "Documentos e recibos";
+        if (papel >= 2 || papel == 1 && letras > 60) return "Documentos e recibos";
         if (SAUDACAO.matcher(t).find() && letras < 400) return "Mensagens";
         if (venda >= 3) return "Propaganda";
         if (letras > 350) return "Documentos e recibos";
+        if (canal && letras < 200 && (produto || PROMO.matcher(t).find())) return "Propaganda";
+        return "";
+    }
+
+    public static String estilo(String texto, boolean produto, boolean canal, int rostos, Map<String, Float> elementos) {
+        String e = peloTexto(texto, produto, canal);
+        if (!e.isEmpty()) return e;
+        if (tem(elementos, "Receipt", .7f)) return "Documentos e recibos";
         if (rostos > 0) return "Pessoas";
         return "Outras fotos";
+    }
+
+    private static final int LISO = 38;
+
+    /**
+     * Foto de produto: um objeto só, sobre um fundo liso. Recebe a imagem reduzida (uns 64 × 64 pontos).
+     * O fundo é a cor que domina a borda; um logotipo no canto ou uma frase embaixo não atrapalham.
+     */
+    public static boolean produto(int[] cores, int largura, int altura) {
+        int borda = Math.max(1, Math.min(largura, altura) / 16), n = 0;
+        int[][] canal = new int[3][256];
+        for (int y = 0; y < altura; y++) for (int x = 0; x < largura; x++) {
+            if (x >= borda && x < largura - borda && y >= borda && y < altura - borda) continue;
+            int c = cores[y * largura + x];
+            for (int k = 0; k < 3; k++) canal[k][c >> (16 - 8 * k) & 255]++;
+            n++;
+        }
+        int[] fundo = new int[3];
+        for (int k = 0; k < 3; k++) for (int soma = 0; (soma += canal[k][fundo[k]]) * 2 < n; ) fundo[k]++;
+        // tela escura costuma ser captura ou foto à noite, não anúncio
+        if (Math.max(fundo[0], Math.max(fundo[1], fundo[2])) < 60) return false;
+        boolean[] objeto = new boolean[cores.length];
+        int bordaLisa = 0, total = 0;
+        for (int y = 0; y < altura; y++) for (int x = 0; x < largura; x++) {
+            int i = y * largura + x, longe = 0;
+            for (int k = 0; k < 3; k++) longe = Math.max(longe, Math.abs((cores[i] >> (16 - 8 * k) & 255) - fundo[k]));
+            objeto[i] = longe > LISO;
+            if (objeto[i]) total++;
+            else if (x < borda || x >= largura - borda || y < borda || y >= altura - borda) bordaLisa++;
+        }
+        if (bordaLisa < .88 * n || total < .06 * cores.length || total > .8 * cores.length) return false;
+        // o maior pedaço ligado tem de ser quase tudo o que não é fundo: é o "um objeto só"
+        int maior = 0;
+        int[] fila = new int[cores.length];
+        for (int i = 0; i < cores.length; i++) {
+            if (!objeto[i]) continue;
+            int fim = 0;
+            fila[fim++] = i;
+            objeto[i] = false;
+            for (int j = 0; j < fim; j++) {
+                int x = fila[j] % largura, y = fila[j] / largura;
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                    int a = x + dx, b = y + dy;
+                    if (a < 0 || b < 0 || a >= largura || b >= altura || !objeto[b * largura + a]) continue;
+                    objeto[b * largura + a] = false;
+                    fila[fim++] = b * largura + a;
+                }
+            }
+            maior = Math.max(maior, fim);
+        }
+        return maior >= .6 * total && maior >= .05 * cores.length;
     }
 
     private static final String[][] ASSUNTOS = {

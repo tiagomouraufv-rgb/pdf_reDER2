@@ -59,12 +59,12 @@ const previa = o => {
 };
 
 const GRUPOS = {
-  Repetidas: ['Repetidas', 'Iguais a outra que você já tem'], Mensagens: ['Bom dia e mensagens', 'Imagens com recadinhos'], Propaganda: ['Propaganda', 'Preços e ofertas'],
+  Repetidas: ['Repetidas', 'Iguais a outra que você já tem'], Mensagens: ['Bom dia e mensagens', 'Imagens com recadinhos'], Propaganda: ['Promoções e propaganda', 'Ofertas e fotos de produtos'],
   'Vídeos longos': ['Vídeos longos', 'Mais de 3 minutos. Ocupam muito espaço'], 'Vídeos curtos': ['Vídeos curtos', 'Até 3 minutos'], 'Documentos e recibos': ['Fotos de documentos', 'Recibos, bilhetes e papéis'],
-  PDF: ['PDF', 'Documentos'], Word: ['Word', 'Textos'], PowerPoint: ['PowerPoint', 'Apresentações'], Excel: ['Excel', 'Planilhas'], Pessoas: ['Fotos com pessoas', ''], 'Outras fotos': ['Outras fotos', 'Lugares, coisas e bichos'], 'Áudios': ['Áudios', ''], Outros: ['Outros arquivos', ''],
+  PDF: ['PDF', 'Documentos'], Word: ['Word', 'Textos'], PowerPoint: ['PowerPoint', 'Apresentações'], Excel: ['Excel', 'Planilhas'], Pessoas: ['Fotos com pessoas', ''], 'Outras fotos': ['Outras fotos', 'Lugares, coisas e bichos'], 'Áudios': ['Áudios', ''], Outros: ['Outros arquivos', ''], Separando: ['Ainda separando', 'O app está olhando estas. Volte daqui a pouco'],
 };
 const ESTILOS = ['Mensagens', 'Propaganda', 'Pessoas', 'Documentos e recibos', 'Outras fotos'];
-const nomeEstilo = e => ({ Mensagens: 'Bom dia e mensagens', Pessoas: 'Fotos com pessoas', 'Documentos e recibos': 'Fotos de documentos', Longos: 'Vídeos longos', Curtos: 'Vídeos curtos' })[e] || e;
+const nomeEstilo = e => ({ Propaganda: 'Promoções e propaganda', Mensagens: 'Bom dia e mensagens', Pessoas: 'Fotos com pessoas', 'Documentos e recibos': 'Fotos de documentos', Longos: 'Vídeos longos', Curtos: 'Vídeos curtos' })[e] || e;
 const ASSUNTOS = ['Aula', 'Festas', 'Pessoas', 'Praia', 'Passeios', 'Animais', 'Comida', 'Plantas'];
 
 // ---------- estado da tela ----------
@@ -80,6 +80,7 @@ const volta = () => {
   if (folha) { const f = folha; folha = null; f.ok(null); }
   else if (pilha.length > 1) {
     const saiu = pilha.pop();
+    if (T().v === 'grupos') { lidos = 0; mudou(); }
     if (saiu.v === 'qr') chama('fechaConvite').catch(() => {});
   } else return false;
   desenha(true);
@@ -188,7 +189,7 @@ ${bt('ajustes', 'Mais opções')}</div>`);
     const g = grupos.find(x => x.nome === T().g), l = g ? g.itens : [];
     if (!l.length) return V.grupos();
     const i = Math.min(T().i, l.length - 1), o = l[i];
-    return topo(`${i + 1} de ${l.length}`) + grandeFoto(o) + `<div class="pe"><div><b style="overflow-wrap:anywhere">${E(o.nome)}</b><br><small>${E(o.motivo || o.origem)} · ${tamanho(o.tam)}</small>${previa(o)}</div>${tres('')}
+    return topo(`${(i + 1).toLocaleString('pt-BR')} de ${l.length.toLocaleString('pt-BR')}`) + grandeFoto(o) + `<div class="pe"><div><b style="overflow-wrap:anywhere">${E(o.nome)}</b><br><small>${E(o.motivo || o.origem)} · ${tamanho(o.tam)}</small>${previa(o)}</div>${tres('')}
 <div class="dois">${bt('antes', 'Anterior', '', i ? '' : 'disabled')}${bt('depois', 'Pular', '', i < l.length - 1 ? '' : 'disabled')}</div></div>`;
   },
 
@@ -279,6 +280,7 @@ const pergunta = (titulo, texto, botoes) => new Promise(ok => {
 });
 
 // ---------- buscar dados ----------
+let lidos = 0; // quando os grupos foram buscados
 let buscando = false, denovo = false, ultimoPendrive = '';
 async function mudou() {
   if (buscando) { denovo = true; return; }
@@ -286,7 +288,8 @@ async function mudou() {
   try {
     S = await chama('estado');
     const v = T().v;
-    if (['grupos', 'grupo', 'um'].includes(v) && !folha) await buscaGrupos();
+    // dentro de um grupo a lista fica parada, para a foto não trocar enquanto ela olha
+    if (v === 'grupos' && !folha && (Date.now() - lidos > 4000 || !S.olhando.total)) await buscaGrupos();
     if (S.modo === 'guarda' && ['nuvem', 'estilos', 'pasta', 'lixeira'].includes(v)) nuvem = await chama('lista').catch(() => nuvem);
     if (v === 'qr' && qr && S.convite === false) { inicio(); avisa(S.amigos ? 'Pronto! Os dois celulares estão juntos.' : 'O quadradinho venceu. Toque de novo para gerar outro.'); qr = null; }
     if (v === 'pc' && pc && !S.pc) { pc = null; inicio(); }
@@ -301,7 +304,7 @@ async function mudou() {
     if (denovo) { denovo = false; mudou(); }
   }
 }
-async function buscaGrupos() { grupos = await chama('grupos', { tudo }); }
+async function buscaGrupos() { grupos = await chama('grupos', { tudo }); lidos = Date.now(); }
 async function buscaNuvem() {
   try {
     nuvem = await chama('lista', { rapido: true });
